@@ -25,7 +25,7 @@ Windows 可指定 `java.exe`。构建工具默认缓存到 `.tools/`；可以使
 默认输出：
 
 ```text
-build/dist/QuarkFocusHelper-v0.0.1.apk
+build/dist/QuarkFocusHelper-v0.0.2.apk
 build/dist/quark-binder-agent.dex
 build/dist/SHA256SUMS.txt
 ```
@@ -82,3 +82,5 @@ try {
 | Android SDK Platform | API 34 / revision 2 / extension 7 | https://developer.android.com/tools |
 
 这些工具及 SDK 受各自许可证/条款约束，不作为本仓库源码的一部分分发。
+
+当前版本 v0.0.2 / code=6，构建会将相同版本配套 DEX 同时内置到 APK 的 assets，以供本机自动恢复。

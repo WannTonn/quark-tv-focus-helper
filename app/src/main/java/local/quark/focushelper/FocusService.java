@@ -20,6 +20,12 @@ public final class FocusService extends AccessibilityService {
     private static volatile FocusService currentService;
     private AccessibilityNodeInfo lastCleared;
     private boolean clearing;
+    private final Runnable recover = new Runnable() {
+        public void run() {
+            Recovery.request(FocusService.this);
+            handler.postDelayed(this, 30000);
+        }
+    };
     private final Runnable delayedClear = new Runnable() {
         public void run() { clearFullWindowFocus(); }
     };
@@ -33,6 +39,8 @@ public final class FocusService extends AccessibilityService {
         setServiceInfo(info);
         Log.i(TAG, "Connected; keys pass through; delay=3000ms");
         arm();
+        handler.removeCallbacks(recover);
+        handler.post(recover);
     }
     static void configurationChanged() {
         final FocusService service = currentService;

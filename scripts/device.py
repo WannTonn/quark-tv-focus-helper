@@ -2,6 +2,7 @@
 """Install and control the Quark focus helper. Accessibility is always enabled manually."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import re
 import secrets
@@ -42,7 +43,8 @@ def main():
     parser.add_argument("action", choices=["install", "start", "stop", "status", "set-delay", "open-settings", "uninstall"])
     parser.add_argument("--adb", default="adb", help="ADB executable from Android platform-tools")
     parser.add_argument("--serial", help="Connected USB serial or wireless debugging IP:port")
-    parser.add_argument("--artifacts", type=Path, default=ROOT / "releases/v0.0.1")
+    version = json.loads((ROOT / "version.json").read_text(encoding="utf-8"))["name"]
+    parser.add_argument("--artifacts", type=Path, default=ROOT / "releases" / ("v" + version))
     parser.add_argument("--delay", type=int, default=3, choices=range(1, 16), metavar="1..15")
     args = parser.parse_args()
 
@@ -64,7 +66,8 @@ def main():
         if not re.fullmatch(r"[a-fA-F0-9]{64}", token):
             raise RuntimeError("No valid companion configuration. Run start first.")
         result = shell("am", "broadcast", "--include-stopped-packages", "--receiver-foreground",
-                       "-n", RECEIVER, "--es", "token", token, "--ei", "delay_ms", str(args.delay * 1000))
+                       "-n", RECEIVER, "--es", "token", token, "--ez", "recovery_enabled", "true",
+                       "--ei", "delay_ms", str(args.delay * 1000))
         if "Broadcast completed" not in result:
             raise RuntimeError("Helper configuration broadcast was not completed.")
 
@@ -78,6 +81,8 @@ def main():
         raise RuntimeError("This companion requires standard ADB shell UID 2000 (not adb root).")
 
     if args.action in ("stop", "uninstall"):
+        shell("am", "broadcast", "--include-stopped-packages", "--receiver-foreground",
+              "-n", RECEIVER, "--ez", "recovery_enabled", "false", check=False)
         adb("shell", STOP_COMMAND)
         if args.action == "uninstall":
             result = adb("uninstall", PACKAGE)
@@ -133,7 +138,7 @@ def main():
                 break
         if not registered:
             raise RuntimeError("Companion did not authenticate. Read docs/INSTALL.md troubleshooting.")
-        print(f"Companion authenticated; delay={args.delay}s. PC can disconnect. Restart companion after a phone reboot.")
+        print(f"Companion authenticated; delay={args.delay}s. PC can disconnect. Provision recovery once for automatic restart after reboot.")
     pid = shell("pidof", "quark_mode", check=False)
     enabled = shell("settings", "get", "secure", "enabled_accessibility_services")
     service_on = PACKAGE + "/" in enabled

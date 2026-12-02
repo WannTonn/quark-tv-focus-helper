@@ -118,6 +118,8 @@ doNotCompress:
                  "--min-api", str(version["minSdk"]), "--lib", tools["android34.jar"],
                  "--output", dex, *sorted(classes.rglob("*.class"))])
         shutil.copyfile(stage / "app-dex/classes.dex", project / "classes.dex")
+        (project / "assets").mkdir()
+        shutil.copyfile(stage / "companion-dex/classes.dex", project / "assets/quark-binder-agent.dex")
         unsigned = stage / "QuarkFocusHelper-unsigned.apk"
         run([*java, "-jar", tools["apktool.jar"], "b", project, "-o", unsigned])
         signed = stage / "signed"
@@ -127,7 +129,7 @@ doNotCompress:
                         "--ksPass", os.environ["QFH_STORE_PASSWORD"], "--ksKeyPass",
                         os.environ.get("QFH_KEY_PASSWORD", os.environ["QFH_STORE_PASSWORD"])]
         run(command, sensitive=bool(args.keystore))
-        candidates = list(signed.glob("*-signed.apk"))
+        candidates = list(signed.glob("*-signed.apk")) + list(signed.glob("*-debugSigned.apk"))
         if len(candidates) != 1:
             raise RuntimeError("Expected one signed APK")
         apk = out / f"QuarkFocusHelper-v{version['name']}.apk"

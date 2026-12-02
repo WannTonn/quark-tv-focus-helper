@@ -6,6 +6,7 @@ import android.util.Log;
 
 final class AgentConnection {
     private static volatile IBinder agent;
+    static boolean isAlive() { return agent != null && agent.isBinderAlive(); }
     static synchronized boolean install(final IBinder next) throws RemoteException {
         if (agent == next) return false;
         next.linkToDeath(new IBinder.DeathRecipient() {

@@ -134,6 +134,24 @@ class DeviceControlTests(unittest.TestCase):
         self.assertFalse(any("com.quark.yun.tv" in " ".join(c) for c in fake.calls))
         self.assertFalse(any("settings put" in " ".join(c) for c in fake.calls))
 
+    def test_stop_disables_recovery_before_killing_companion(self):
+        fake = FakeAdb()
+        self.invoke(fake, "stop")
+        commands = [shlex.split(c[1]) for c in fake.calls if c[0] == "shell"]
+        disable = next(i for i, c in enumerate(commands) if "recovery_enabled" in c)
+        kill = next(i for i, c in enumerate(fake.calls)
+                    if c == ["shell", device.STOP_COMMAND])
+        self.assertIn("false", commands[disable])
+        self.assertLess(next(i for i, c in enumerate(fake.calls)
+                             if c[0] == "shell" and "recovery_enabled" in c[1]), kill)
+
+    def test_start_reenables_recovery_with_configuration(self):
+        fake = FakeAdb()
+        self.invoke(fake, "start")
+        broadcast = next(shlex.split(c[1]) for c in fake.calls
+                         if c[0] == "shell" and "recovery_enabled" in c[1])
+        self.assertEqual(broadcast[broadcast.index("recovery_enabled") + 1], "true")
+
 
 if __name__ == "__main__":
     unittest.main()

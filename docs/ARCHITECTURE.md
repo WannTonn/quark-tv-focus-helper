@@ -21,9 +21,17 @@ sequenceDiagram
 
 ## 为什么分为 APK 和配套进程
 
-普通应用不能直接以 ADB shell 身份操作窗口管理器。无障碍服务负责输入与控件焦点，ADB 启动的 `BinderModeAgent` 只提供经过约束的触摸模式切换。它以 UID 2000 运行，不要求 Root，也没有开机自启能力。
+普通应用不能直接以 ADB shell 身份操作窗口管理器。无障碍服务负责输入与控件焦点，ADB 启动的 `BinderModeAgent` 只提供经过约束的触摸模式切换。它以 UID 2000 运行，不要求 Root；v0.0.2 由应用通过首次配对的本机无线调试身份恢复该进程。
 
-APK 包名为 `local.quark.focushelper`，目标夸克包名为 `com.quark.yun.tv`。配套进程名为 `quark_mode`。APK 没有桌面 Activity。
+APK 包名为 `local.quark.focushelper`，目标夸克包名为 `com.quark.yun.tv`。配套进程名为 `quark_mode`。`MainActivity` 提供普通桌面及电视应用入口，显示状态并触发恢复。
+
+## 重启恢复
+
+`BootReceiver` 在开机或覆盖升级后尝试恢复，`FocusService` 在连接后及每 30 秒检查一次。首次配置通过 ADB 授予 WRITE_SECURE_SETTINGS，并将单独配对的 ADB 私钥、证书保存到应用私有配置；不在 APK 中内置共享身份。
+
+`Recovery` 按需恢复无线调试开关，通过系统 NSD 发现当前本机 TLS 端口，`LocalAdb` 仅连接 `127.0.0.1`。恢复时从 APK 内置资源写出相同版本配套 DEX，沿用原认证密钥和延迟，并在独立会话中启动进程，避免连接关闭时进程退出。只有 Binder 完成认证才显示已运行。
+
+自动恢复需要无障碍服务保持开启、设备解锁并连接已信任的 Wi-Fi。`stop` 会停用自动恢复，电脑 `start` 或桌面“立即恢复”可重新启用。
 
 ## 计时与按键
 
